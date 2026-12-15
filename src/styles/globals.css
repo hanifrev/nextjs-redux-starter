@@ -1,33 +1,106 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Design tokens. Tailwind 4 reads these instead of tailwind.config.ts,
+   so bg-default-primary, text-default-error-60 and the rest still work. */
+@theme {
+  --color-default-primary: #3498db;
+  --color-default-primary-5: #e6f0fb;
+  --color-default-primary-10: #cce2f7;
+  --color-default-primary-20: #99c5ef;
+  --color-default-primary-30: #66a8e7;
+  --color-default-primary-40: #339be0;
+  --color-default-primary-50: #007bff;
+  --color-default-primary-60: #006ed1;
+  --color-default-primary-70: #0058ac;
+  --color-default-primary-80: #004184;
+  --color-default-primary-90: #002b5d;
+  --color-default-primary-100: #001437;
+  --color-default-secondary: #6c757d;
+  --color-default-secondary-10: #f2f2f2;
+  --color-default-secondary-20: #e6e6e6;
+  --color-default-secondary-30: #bfbfbf;
+  --color-default-secondary-40: #999999;
+  --color-default-secondary-50: #6c757d;
+  --color-default-secondary-60: #4d5560;
+  --color-default-secondary-70: #33383d;
+  --color-default-secondary-80: #1a1e21;
+  --color-default-secondary-90: #000000;
+  --color-default-secondary-100: #000000;
+  --color-default-neutral: #6c757d;
+  --color-default-neutral-10: #f2f2f2;
+  --color-default-neutral-20: #e6e6e6;
+  --color-default-neutral-30: #bfbfbf;
+  --color-default-neutral-40: #999999;
+  --color-default-neutral-50: #6c757d;
+  --color-default-neutral-60: #4d5560;
+  --color-default-neutral-70: #33383d;
+  --color-default-neutral-80: #1a1e21;
+  --color-default-neutral-90: #000000;
+  --color-default-neutral-100: #000000;
+  --color-default-success: #28a745;
+  --color-default-success-10: #e6f5e2;
+  --color-default-success-20: #ccebcc;
+  --color-default-success-30: #99d699;
+  --color-default-success-40: #66c266;
+  --color-default-success-50: #28a745;
+  --color-default-success-60: #1f8f3b;
+  --color-default-success-70: #196c2e;
+  --color-default-success-80: #114921;
+  --color-default-success-90: #0a260f;
+  --color-default-success-100: #051205;
+  --color-default-warning: #ffc107;
+  --color-default-warning-10: #fff8e5;
+  --color-default-warning-20: #ffedcc;
+  --color-default-warning-30: #ffd699;
+  --color-default-warning-40: #ffcc66;
+  --color-default-warning-50: #ffc107;
+  --color-default-warning-60: #e6a100;
+  --color-default-warning-70: #bf8c00;
+  --color-default-warning-80: #996600;
+  --color-default-warning-90: #735000;
+  --color-default-warning-100: #4d3300;
+  --color-default-info: #17a2b8;
+  --color-default-info-10: #e5f7fa;
+  --color-default-info-20: #ccf0f5;
+  --color-default-info-30: #99e0eb;
+  --color-default-info-40: #66d0e1;
+  --color-default-info-50: #17a2b8;
+  --color-default-info-60: #148ea3;
+  --color-default-info-70: #107280;
+  --color-default-info-80: #0c5966;
+  --color-default-info-90: #083d4d;
+  --color-default-info-100: #041f26;
+  --color-default-error: #dc3545;
+  --color-default-error-10: #f7e6e9;
+  --color-default-error-20: #f0ccd3;
+  --color-default-error-30: #e199a7;
+  --color-default-error-40: #d2667b;
+  --color-default-error-50: #dc3545;
+  --color-default-error-60: #c62a3e;
+  --color-default-error-70: #a62334;
+  --color-default-error-80: #821c29;
+  --color-default-error-90: #5c141e;
+  --color-default-error-100: #330a10;
+}
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  --foreground: #000;
+  --background-start: rgb(214 219 220);
+  --background-end: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+    --foreground: #fff;
+    --background-start: #000;
+    --background-end: #000;
   }
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+  color: var(--foreground);
+  background: linear-gradient(to bottom, transparent, var(--background-end))
+    var(--background-start);
 }

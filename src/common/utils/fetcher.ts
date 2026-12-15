@@ -1,13 +1,29 @@
 export interface FetchRequest<Req> {
   path: string;
   data?: Req;
-  query?: { [key: string]: string | number };
+  query?: Record<string, string | number>;
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
-  headers?: RequestInit['headers'];
+  headers?: HeadersInit;
   options?: RequestInit;
   isExternal?: boolean;
 }
 
+export const DEFAULT_API_URL = 'https://jsonplaceholder.typicode.com';
+
+export function buildUrl(
+  base: string,
+  path: string,
+  query?: FetchRequest<unknown>['query']
+): string {
+  const url = new URL(`${base.replace(/\/$/, '')}${path}`);
+  for (const [key, value] of Object.entries(query ?? {})) {
+    url.searchParams.append(key, String(value));
+  }
+  return url.href;
+}
+
+// Server-side fetch helper. isExternal calls the upstream API directly;
+// otherwise it calls this app's own /api routes.
 async function fetcher<Res, Req = never>({
   path,
   data,
@@ -17,45 +33,26 @@ async function fetcher<Res, Req = never>({
   options,
   isExternal = false,
 }: FetchRequest<Req>): Promise<Res> {
-  let responseData: any;
+  const base = isExternal
+    ? (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL)
+    : `${process.env.NEXT_PUBLIC_URL ?? 'http://localhost:3000'}/api`;
 
-  try {
-    const apiURL = isExternal
-      ? process.env.NEXT_PUBLIC_API_URL
-      : `${process.env.NEXT_PUBLIC_URL}/api`;
+  const response = await fetch(buildUrl(base, path, query), {
+    method,
+    body: data === undefined ? undefined : JSON.stringify(data),
+    credentials: 'same-origin',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+  });
 
-    const url = new URL(`${apiURL}${path}`);
-
-    if (query) {
-      Object.keys(query).forEach((key) =>
-        url.searchParams.append(key, query[key].toString())
-      );
-    }
-
-    const response = await fetch(url.href, {
-      method: method,
-      body: data ? JSON.stringify(data) : undefined,
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        ...headers,
-      },
-      ...options,
-    });
-
-    console.log('STATUS:', response.status);
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    responseData = await response.json();
-  } catch (error) {
-    console.error('Fetch Error:', error);
-    throw error;
+  if (!response.ok) {
+    throw new Error(`${method} ${path} failed with status ${response.status}`);
   }
 
-  return responseData;
+  return (await response.json()) as Res;
 }
 
 export default fetcher;
