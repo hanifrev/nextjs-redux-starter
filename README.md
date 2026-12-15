@@ -1,80 +1,107 @@
-## [Next.js](https://nextjs.org/) + Typescript + Redux Toolkit + RTK Query + TailwindCSS starter kit
+# Next.js + Redux Toolkit starter
 
-The Next.js version is 14 and it using App Router. The documentation of this starter kit is on progress, and I will record a video to brief about this starter kit / boilerplate
+[![CI](https://github.com/hanifrev/nextjs-redux-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/hanifrev/nextjs-redux-starter/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Getting Started
+A Next.js 16 App Router template with TypeScript, Redux Toolkit, RTK Query and Tailwind CSS 4, set up so Redux is safe to use with server rendering.
 
-#### Clone this template
+**Live demo:** https://nextjs-redux-starter-hanifrev.vercel.app/
 
-There's two way to clone this template:
+## Why this exists
 
-1. Click the <b>'Use this template'</b> button above
-   or
-2. Use `create-next-app`
+Redux and the App Router don't fit together out of the box. Server components can't use hooks, and the usual Redux setup (one store exported from a module) is unsafe on a server that renders many users' requests in the same process. Every new project ended up redoing the same wiring, so this template does it once, with tests that prove it works.
 
-```
-pnpm create next-app  -e https://github.com/hanifrev/nextjs-redux-starter
-```
+## What's in it
 
-you can use yarn / npx too, it's up to you, but I recommend to using pnpm
+|           |                                                                 |
+| --------- | --------------------------------------------------------------- |
+| Framework | Next.js 16 (App Router), React 19                               |
+| State     | Redux Toolkit 2, React Redux 9, typed hooks                     |
+| Data      | RTK Query on the client, a typed `fetcher` on the server        |
+| Styling   | Tailwind CSS 4, design tokens in CSS                            |
+| Quality   | Vitest, Testing Library, ESLint 10, Prettier, TypeScript strict |
+| CI        | GitHub Actions: lint, typecheck, test, build                    |
 
-#### Installation
+## Key decisions
 
-```
-pnpm install
-```
+**1. A store per request, not one shared store.**
+Version 1 exported a single `store` from a module. On the server, a module is loaded once and shared by every request, so one visitor's state could show up in another visitor's page. Now [`makeStore()`](src/lib/store.ts) is a factory, and [`StoreProvider`](src/lib/Provider/StoreProvider.tsx) creates the store once per mount with a `useState` initializer: one per request on the server, one per tab in the browser. [`store.test.ts`](src/lib/store.test.ts) checks that two stores never share state.
+Tradeoff: code outside React can't import the store directly. Pass `dispatch` in, or use [`useAppStore`](src/lib/hooks.ts).
 
-#### .env files
+**2. Server components fetch; client components use RTK Query.**
+[`page.tsx`](src/app/page.tsx) is a server component that calls the upstream API with [`fetcher`](src/common/utils/fetcher.ts) and caches it for an hour. Interactive parts like [`UsersList`](src/modules/ExampleClientComponent/components/UsersList.tsx) use RTK Query, which handles loading, errors, caching and refetching on focus.
+Tradeoff: the same data can be fetched twice. In a real app, fetch it once on the server, or pass the result in as props.
 
-Make sure you already create `.env` files on the root of the repo, you can use everything inside `.env.example` as starter
+**3. The browser calls this app's own `/api` route, not the upstream API.**
+RTK Query's base URL is the relative `/api` ([`api.ts`](src/lib/services/api.ts)), and [`/api/users`](src/app/api/users/route.ts) proxies the upstream call. API keys stay on the server, there's no CORS setup, and the client needs no environment variables. If the upstream API fails, the route returns a 502 with a message instead of crashing.
 
-#### Running
+**4. Typed hooks, declared once.**
+[`hooks.ts`](src/lib/hooks.ts) uses `.withTypes()`, so components call `useAppSelector((s) => s.counter.value)` with no `RootState` imports or casts.
 
-First, run the development server:
+**5. Design tokens live in CSS.**
+Tailwind 4 has no `tailwind.config.ts`. The color scale (`bg-default-primary`, `text-default-error-60` and so on) is defined in an `@theme` block in [`globals.css`](src/styles/globals.css), so the same tokens are available as plain CSS variables.
+
+## Tests
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm test        # run once
+pnpm test:watch  # watch mode
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+11 tests across five files:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- [`counterSlice.test.ts`](src/lib/features/counterSlice.test.ts): reducer logic
+- [`store.test.ts`](src/lib/store.test.ts): each store is isolated, and preloaded state works
+- [`fetcher.test.ts`](src/common/utils/fetcher.test.ts): URL building, the JSON body, errors on non-2xx responses
+- [`Counter.test.tsx`](src/modules/ExampleClientComponent/components/Counter.test.tsx): clicks update both the store and the screen
+- [`UsersList.test.tsx`](src/modules/ExampleClientComponent/components/UsersList.test.tsx): RTK Query loading, success and error states, with `fetch` mocked
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+[`renderWithStore`](src/test/renderWithStore.tsx) gives every test a fresh store, the same way every request gets one.
 
-## Folder Structure FAQ
+## Getting started
 
-I'm gonna explain some folder that might makes you confuse
+Requires Node 20.9 or later (see `.nvmrc`) and pnpm.
 
-### common
+```bash
+pnpm create next-app -e https://github.com/hanifrev/nextjs-redux-starter my-app
+cd my-app
+cp .env.example .env   # optional: the defaults point at JSONPlaceholder
+pnpm dev
+```
 
-The <b>common</b> directory houses generic and reusable components, types, and utilities that are shared across the application.
+Or click **Use this template** on GitHub. Then open http://localhost:3000.
 
-- <b>Components:</b> This directory contains reusable UI components such as buttons, cards, modals, and other atoms or organisms. These components are often generic and can be used across different modules or features in your application. They are standalone and not tied to any specific functionality.
+| Script                      | What it does                |
+| --------------------------- | --------------------------- |
+| `pnpm dev`                  | Dev server                  |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm lint`                 | ESLint                      |
+| `pnpm typecheck`            | TypeScript, no emit         |
+| `pnpm test`                 | Vitest                      |
+| `pnpm format`               | Prettier                    |
 
-- <b>Types:</b> Here, you store TypeScript type definitions/interfaces that are commonly used throughout your application. These types can include shared data structures, API response formats, or any other types that are used across multiple modules.
+## Folder structure
 
-- <b>Utils:</b> The utils directory typically holds utility functions or helper functions that are used in various parts of your application. These can include functions for data manipulation, formatting, validation, or any other common tasks. There's a 'fetcher' utils over there
+```
+src/
+  app/        routes, layouts and API route handlers
+  common/     shared components, types and utilities (Button, fetcher)
+  lib/        Redux: store factory, typed hooks, provider, slices, RTK Query services
+  modules/    feature folders: each one's components and logic stay together
+  styles/     global CSS and Tailwind theme tokens
+  test/       test setup and helpers
+```
 
-### modules
+- **common** holds code any feature can use. Nothing in it knows about a specific feature.
+- **modules** holds one folder per feature. Code in a module is built for that feature and isn't meant to be reused elsewhere.
+- **lib** holds all the Redux setup. Add new slices under `lib/features` and new APIs under `lib/services`.
 
-The <b>modules</b> directory organizes functionality, components, services, and types (all of which are optional) that are specific to different modules or features of your application. In your actual application, you may have multiple directories under the <b>modules</b> directory, each representing a specific module or feature. However, it's important to note that the components within each module directory are tailored to the functionality or UI of that particular module and may not be directly reusable in other modules.
+## What's next
 
-### lib
+- Server-side hydration example: fetch on the server and pass the result into `makeStore` as `preloadedState`
+- A Playwright smoke test against the production build
+- A form example using RTK Query mutations
 
-The <b>lib</b> folder centralizes your Redux state management setup, including the store, provider, feature-specific slices/reducers, and of course the services folder. The <b>services</b> folder focuses on API-related functionality, including RTK Query setup for data fetching and API service files for handling HTTP requests.
+## License
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Learn Redux Toolkit](https://redux-toolkit.js.org/introduction/getting-started)
-- [Learn RTK Query](https://redux-toolkit.js.org/rtk-query/overview)
+[MIT](LICENSE)

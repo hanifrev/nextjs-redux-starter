@@ -1,16 +1,11 @@
-import React from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import clsx from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 type ButtonSize = 'small' | 'medium' | 'fluid' | 'fluid-small';
 type ButtonVariant = 'primary' | 'secondary' | 'outlined' | 'ghost';
 type ButtonColor =
-  | 'primary'
-  | 'secondary'
-  | 'warning'
-  | 'success'
-  | 'info'
-  | 'neutral';
+  'primary' | 'secondary' | 'warning' | 'success' | 'info' | 'neutral';
 
 interface ButtonProps {
   size: ButtonSize;
@@ -19,16 +14,15 @@ interface ButtonProps {
   iconLeft?: boolean;
   iconRight?: boolean;
   iconOnly?: boolean;
-  // @ts-ignore
-  icon?: React.JSX.Element;
-  // eslint-disable-next-line no-unused-vars
-  onClick?: (e: any) => void;
+  icon?: ReactNode;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+  type?: 'button' | 'submit' | 'reset';
   text: string;
   disabled?: boolean;
   customClass?: string;
 }
 
-export const Button: React.FC<ButtonProps> = ({
+export const Button = ({
   size = 'medium',
   color = 'primary',
   variant = 'primary',
@@ -40,7 +34,8 @@ export const Button: React.FC<ButtonProps> = ({
   onClick,
   disabled,
   customClass,
-}) => {
+  type = 'button',
+}: ButtonProps) => {
   // Logic to handle iconOnly, to make iconLeft & iconRight not working if iconOnly activated/true
   if (iconOnly) {
     iconRight = undefined;
@@ -55,15 +50,15 @@ export const Button: React.FC<ButtonProps> = ({
   const buttonStyle = twMerge(
     clsx(
       // Initial classes shared by all sizes and conditions
-      ` inline-flex  items-center  justify-center  shadow-md  font-medium  transition  duration-300  rounded-[50px] ${customClass}`,
+      ` inline-flex  items-center  justify-center  shadow-md  font-medium  transition  duration-300  rounded-[50px]`,
 
       // Classes for styling the padding, width, height of button depends on different condition, if iconOnly = false
       {
-        ' px-4  py-2 ! font-bold  text-xs  w-max  h-[34px]':
+        ' px-4  py-2  font-bold  text-xs  w-max  h-[34px]':
           size === 'small' && !iconOnly,
-        ' px-5  py-3 ! font-medium  text-sm  w-max  h-[44px]':
+        ' px-5  py-3  font-medium  text-sm  w-max  h-[44px]':
           size === 'medium' && !iconOnly,
-        ' w-full ! font-bold  text-xs  px-4  py-2  h-[34px]':
+        ' w-full  font-bold  text-xs  px-4  py-2  h-[34px]':
           size === 'fluid-small' && !iconOnly,
         ' w-full  font-medium  text-sm  px-4  py-2  h-[44px]':
           size === 'fluid' && !iconOnly,
@@ -144,7 +139,9 @@ export const Button: React.FC<ButtonProps> = ({
         'bg-transparent  text-default-neutral-30  border  border-default-neutral-30 hover:border-default-neutral-60 hover:text-default-neutral-60  focus:border-default-neutral-100  focus:text-default-neutral-100 disabled:border-default-neutral-80 disabled:text-default-neutral-60 disabled:bg-transparent':
           variant === 'ghost' && color === 'neutral',
       }
-    )
+    ),
+    // Last, so a caller's classes win over the defaults above.
+    customClass
   );
 
   // Tailwind CSS classes for styling the icons
@@ -179,7 +176,12 @@ export const Button: React.FC<ButtonProps> = ({
   );
 
   return (
-    <button className={buttonStyle} disabled={disabled} onClick={onClick}>
+    <button
+      type={type}
+      className={buttonStyle}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {iconLeft && <span className={iconClasses}>{icon}</span>}
       <span className="">
         <span className={`${iconOnly ? ' hidden' : ' block'}`}>{text}</span>
